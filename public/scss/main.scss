@@ -1,0 +1,49 @@
+@use "sass:meta";
+@import "/fonts/fonts.css";
+@import "/fonts/font-icons.css";
+@import "/css/bootstrap.min.css";
+@import "/css/swiper-bundle.min.css";
+@import "/css/animate.css";
+@include meta.load-css("app.scss");
+@include meta.load-css("rtl.scss");
+@include meta.load-css("custom.scss");
+// @import "photoswipe/dist/photoswipe.css";
+// @import "rc-slider/assets/index.css";
+
+/* ----- OVERRIDE GOOGLE TRANSLATE BANNER ----- */
+body {
+  top: 0px !important;
+  position: static !important;
+  min-height: 100% !important;
+}
+.goog-te-banner-frame {
+  display: none !important;
+  visibility: hidden !important;
+}
+.goog-te-banner-frame.skiptranslate {
+  display: none !important;
+}
+iframe.goog-te-banner-frame {
+  display: none !important;
+}
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf {
+  display: none !important;
+}
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf-ti6hGc {
+  display: none !important;
+}
+#goog-gt-tt {
+  display: none !important;
+}
+.goog-text-highlight {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+#google_translate_element {
+  display: none !important;
+}
+/* Masquer totalement la barre native Chrome si c'est elle qui pose problème */
+html {
+  height: 100% !important;
+  margin-top: 0 !important;
+}
