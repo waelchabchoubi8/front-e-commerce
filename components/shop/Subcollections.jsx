@@ -1,11 +1,41 @@
 "use client";
 
-import { collectionSlides2 } from "@/data/categories";
+import { useEffect, useState } from "react";
+import { collectionSlides2 as staticSlides } from "@/data/categories";
 import { Swiper, SwiperSlide } from "swiper/react";
 import Link from "next/link";
 import Image from "next/image";
 import { Navigation, Pagination } from "swiper/modules";
+
 export default function Subcollections() {
+  const [slides, setSlides] = useState(staticSlides);
+  const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch(`${STRAPI_URL}/api/categories?populate=*`);
+        const data = await res.json();
+        if (data?.data?.length > 0) {
+          const mapped = data.data.map((item) => ({
+            imgSrc: item.image?.url
+              ? (item.image.url.startsWith("http")
+                  ? item.image.url
+                  : `${STRAPI_URL}${item.image.url}`)
+              : "/images/collections/default.jpg",
+            alt: item.name || "categorie",
+            title: item.name || "Catégorie",
+            slug: item.slug || "shop-default",
+          }));
+          setSlides(mapped);
+        }
+      } catch (err) {
+        console.error("Erreur chargement catégories Strapi:", err);
+      }
+    };
+    fetchCategories();
+  }, [STRAPI_URL]);
+
   return (
     <section className="flat-spacing-3 pb_0">
       <div className="container">
@@ -29,7 +59,7 @@ export default function Subcollections() {
             }}
             pagination={{ clickable: true, el: ".spd306" }}
           >
-            {collectionSlides2.map((slide, index) => (
+            {slides.map((slide, index) => (
               <SwiperSlide key={index}>
                 <div className="collection-item style-2 hover-img">
                   <div className="collection-inner">

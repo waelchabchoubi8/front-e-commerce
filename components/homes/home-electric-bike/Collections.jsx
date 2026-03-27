@@ -18,15 +18,15 @@ export default function Collections() {
         const data = await response.json();
         if (data && data.data && data.data.length > 0) {
           const fetchedSlides = data.data.map((item) => ({
-            imgSrc: item.attributes?.image?.data?.attributes?.url 
-                    ? (item.attributes.image.data.attributes.url.startsWith('http') 
-                       ? item.attributes.image.data.attributes.url 
-                       : `${STRAPI_URL}${item.attributes.image.data.attributes.url}`)
+            imgSrc: item.image?.url
+                    ? (item.image.url.startsWith('http')
+                       ? item.image.url
+                       : `${STRAPI_URL}${item.image.url}`)
                     : "/images/slider/bg-electric-bike-1.jpg",
-            alt: item.attributes?.name || "collection",
-            subTitle: item.attributes?.subtitle || "Electric Bike",
-            title: item.attributes?.name || "Perfect Electric Bike",
-            description: item.attributes?.description || "The best electric bikes on the market.",
+            alt: item.name || "collection",
+            subTitle: item.slug || "Catégorie",
+            title: item.name || "Perfect Electric Bike",
+            description: item.description || "Découvrez notre sélection.",
           }));
           setSlides(fetchedSlides);
         }

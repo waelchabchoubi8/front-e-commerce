@@ -1,16 +1,37 @@
 "use client";
 import Link from "next/link";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { categoryMenu } from "@/data/menu";
 import { usePathname } from "next/navigation";
 
 export default function Nav({ isArrow = true, textColor = "", Linkfs = "" }) {
   const pathname = usePathname();
+  const [categories, setCategories] = useState([]);
+  const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
 
-  const isMenuActive = (path) => {
-    return pathname === path ? "activeMenu" : "";
-  };
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch(`${STRAPI_URL}/api/categories?populate=*`);
+        const data = await res.json();
+        if (data?.data?.length > 0) {
+          setCategories(data.data);
+        }
+      } catch (err) {
+        console.error("Nav: Erreur chargement catégories Strapi:", err);
+      }
+    };
+    fetchCategories();
+  }, [STRAPI_URL]);
+
+  const isMenuActive = (path) => pathname === path ? "activeMenu" : "";
+
+  // Group categories into columns of 3 for the mega menu
+  const chunkSize = 3;
+  const columns = [];
+  for (let i = 0; i < categories.length; i += chunkSize) {
+    columns.push(categories.slice(i, i + chunkSize));
+  }
 
   return (
     <>
@@ -19,7 +40,6 @@ export default function Nav({ isArrow = true, textColor = "", Linkfs = "" }) {
         <Link
           href="/"
           className={`item-link ${Linkfs} ${textColor} ${isMenuActive("/")}`}
-          onClick={() => console.log("Navigation vers : Accueil (/)")}
         >
           Accueil
         </Link>
@@ -30,13 +50,12 @@ export default function Nav({ isArrow = true, textColor = "", Linkfs = "" }) {
         <Link
           href="/collection"
           className={`item-link ${Linkfs} ${textColor} ${isMenuActive("/collection")}`}
-          onClick={() => console.log("Navigation vers : Collection (/collection)")}
         >
           Collection
         </Link>
       </li>
 
-      {/* Catégorie (Mega Menu) */}
+      {/* Catégories — Mega Menu (dynamic from Strapi) */}
       <li className="menu-item">
         <a
           href="#"
@@ -48,42 +67,47 @@ export default function Nav({ isArrow = true, textColor = "", Linkfs = "" }) {
         <div className="sub-menu mega-menu">
           <div className="container">
             <div className="row">
-              {categoryMenu.map((menu, index) => (
-                <div className="col-lg-3" key={index}>
-                  <div className="mega-menu-item">
-                    <div className="menu-heading">{menu.heading}</div>
-                    <ul className="menu-list">
-                      {menu.links.map((link, linkIndex) => (
-                        <li key={linkIndex}>
-                          <Link
-                            href={link.href}
-                            onClick={() => console.log(`Navigation vers catégorie : ${link.text} (${link.href})`)}
-                            className="menu-link-text link"
-                          >
-                            {link.text}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+              {categories.length > 0 ? (
+                columns.map((col, colIdx) => (
+                  <div className="col-lg-3" key={colIdx}>
+                    <div className="mega-menu-item">
+                      <div className="menu-heading">
+                        {col[0]?.name?.split(" ")[0] || "Catégorie"}
+                      </div>
+                      <ul className="menu-list">
+                        {col.map((cat, idx) => (
+                          <li key={idx}>
+                            <Link href="/category" className="menu-link-text link">
+                              {cat.name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
+                ))
+              ) : (
+                // Fallback while loading
+                <div className="col-lg-12">
+                  <p className="text-muted p-3">Chargement des catégories…</p>
                 </div>
-              ))}
+              )}
 
-              {/* Image promotionnelle dans le méga menu */}
+              {/* Promo image */}
               <div className="col-lg-3">
                 <div className="collection-item hover-img">
                   <div className="collection-inner">
-                    <Link href="/shop-default" className="collection-image img-style">
+                    <Link href="/collection" className="collection-image img-style">
                       <Image
                         className="lazyload"
                         src="/images/collections/collection-1.jpg"
                         alt="Promo"
-                        width="300"
-                        height="350"
+                        width={300}
+                        height={350}
                       />
                     </Link>
                     <div className="collection-content">
-                      <Link href="/shop-default" className="tf-btn btn-line fs-12">
+                      <Link href="/category" className="tf-btn btn-line fs-12">
                         VOIR TOUT
                       </Link>
                     </div>
@@ -100,7 +124,6 @@ export default function Nav({ isArrow = true, textColor = "", Linkfs = "" }) {
         <Link
           href="/about-us"
           className={`item-link ${Linkfs} ${textColor} ${isMenuActive("/about-us")}`}
-          onClick={() => console.log("Navigation vers : À propos (/about-us)")}
         >
           À propos de nous
         </Link>

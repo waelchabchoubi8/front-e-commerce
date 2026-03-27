@@ -2,7 +2,8 @@
 import { allProducts as staticProducts } from "@/data/products";
 import { openCartModal } from "@/utlis/openCartModal";
 import { medusaClient } from "@/utlis/medusa-client";
-import { normalizeMedusaProducts } from "@/utlis/medusa-adapter";
+import { normalizeMedusaProducts, normalizeMedusaProduct } from "@/utlis/medusa-adapter";
+import { normalizeStrapiProducts } from "@/utlis/strapi-adapter";
 import React, { useEffect, useState, useContext } from "react";
 
 const dataContext = React.createContext();
@@ -21,23 +22,48 @@ export default function Context({ children }) {
     const [quickAddItem, setQuickAddItem] = useState(1);
     const [totalPrice, setTotalPrice] = useState(0);
 
+    const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
+
     // Initial load: Products and Cart ID
     useEffect(() => {
         const init = async () => {
-            // Fetch Products
+            // Priority: Fetch from Strapi (User's custom base)
             try {
-                const { products: medusaProducts } = await medusaClient.products.list();
-                console.log("Medusa raw products:", medusaProducts);
-                if (medusaProducts?.length > 0) {
-                    const normalized = normalizeMedusaProducts(medusaProducts);
-                    console.log("Normalized products:", normalized);
-                    setProducts(normalized);
-                    setQuickViewItem(normalized[0]);
+                const response = await fetch(`${STRAPI_URL}/api/products?populate=*`);
+                const strapiData = await response.json();
+                
+                if (strapiData && strapiData.data && strapiData.data.length > 0) {
+                    const baseProducts = normalizeStrapiProducts(strapiData.data);
+                    
+                    // Enrich with Medusa data (Pricing/Images) if medusa_id exists
+                    const enrichedProducts = await Promise.all(baseProducts.map(async (p) => {
+                        if (p.id && !p.id.startsWith('strapi_')) {
+                            try {
+                                const { product: medusaDetail } = await medusaClient.products.retrieve(p.id);
+                                if (medusaDetail) {
+                                    const mNormal = normalizeMedusaProduct(medusaDetail);
+                                    return { ...p, ...mNormal, title: p.title }; // Keep Strapi title
+                                }
+                            } catch (e) {
+                                console.warn(`Price/Detail fetch failed for ${p.id}`, e);
+                            }
+                        }
+                        return p;
+                    }));
+                    
+                    setProducts(enrichedProducts);
+                    setQuickViewItem(enrichedProducts[0]);
                 } else {
-                    console.warn("No products returned from Medusa, using static fallback.");
+                    // Fallback to pure Medusa if Strapi is empty
+                    const { products: medusaProducts } = await medusaClient.products.list();
+                    if (medusaProducts?.length > 0) {
+                        const normalized = normalizeMedusaProducts(medusaProducts);
+                        setProducts(normalized);
+                        setQuickViewItem(normalized[0]);
+                    }
                 }
             } catch (error) {
-                console.error("Failed to fetch products from Medusa (using static fallback):", error);
+                console.error("Failed to fetch products from base (Strapi/Medusa):", error);
             }
 
             // Initialize Cart
