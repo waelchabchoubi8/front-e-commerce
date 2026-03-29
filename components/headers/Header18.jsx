@@ -6,7 +6,16 @@ import Link from "next/link";
 import CartLength from "../common/CartLength";
 import { products44 } from "@/data/products";
 
+import { useContextElement } from "@/context/Context";
+
 export default function Header18() {
+  const { isLoggedIn, user, userRole, logoutStrapi } = useContextElement();
+
+  const getRoleLabel = (role) => {
+    if (role === "Client Gros") return "Client Gros";
+    if (role === "Client Detail") return "Client Détail";
+    return role || "Client";
+  };
   return (
     <header
       id="header"
@@ -97,10 +106,47 @@ export default function Header18() {
                   </a>
                 </li>
                 <li className="nav-account">
-                  <a href="#login" data-bs-toggle="modal" className="nav-icon-item align-items-center gap-10">
-                    <i className="icon icon-account" />
-                    <span className="text">Se connecter</span>
-                  </a>
+                  {isLoggedIn ? (
+                    <div className="dropdown">
+                      <a 
+                        href="#" 
+                        className="nav-icon-item align-items-center gap-10 dropdown-toggle"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                      >
+                        <i className="icon icon-account" />
+                        <div className="d-flex flex-column" style={{ lineHeight: '1.2' }}>
+                          <span className="text fw-6" style={{ fontSize: '13px' }}>{user.username || "Mon compte"}</span>
+                          <span className="text-primary" style={{ fontSize: '11px' }}>{getRoleLabel(userRole)}</span>
+                        </div>
+                      </a>
+                      <ul className="dropdown-menu dropdown-menu-end p-2 border-0 shadow-sm" style={{ minWidth: '150px' }}>
+                        <li>
+                          <Link href="/my-account" className="dropdown-item radius-3 py-2">
+                            <i className="icon icon-account me-2" /> Profil
+                          </Link>
+                        </li>
+                        <li><hr className="dropdown-divider" /></li>
+                        <li>
+                          <button 
+                            onClick={logoutStrapi}
+                            className="dropdown-item text-danger radius-3 py-2"
+                          >
+                            <i className="fas fa-sign-out-alt me-2" /> Déconnexion
+                          </button>
+                        </li>
+                      </ul>
+                    </div>
+                  ) : (
+                    <a 
+                      href="#login" 
+                      data-bs-toggle="modal" 
+                      className="nav-icon-item align-items-center gap-10"
+                    >
+                      <i className="icon icon-account" />
+                      <span className="text">Se connecter</span>
+                    </a>
+                  )}
                 </li>
                 <li className="nav-compare">
                   <Link href={`/compare`} className="nav-icon-item align-items-center gap-10">

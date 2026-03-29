@@ -1,4 +1,6 @@
-export const normalizeMedusaProduct = (medusaProduct) => {
+export const normalizeMedusaProduct = (medusaProduct, userRole = null) => {
+    const isWholesale = userRole === 'Client Gros';
+
     const adapted = {
         id: medusaProduct.id,
         title: medusaProduct.title,
@@ -16,21 +18,35 @@ export const normalizeMedusaProduct = (medusaProduct) => {
     }
 
     adapted.colors = [];
-    adapted.sizes = []; // Medusa options could be mapped here later
+    adapted.sizes = []; 
     
     if (medusaProduct.variants && medusaProduct.variants.length > 0) {
         let minPrice = Infinity;
+        let retailPrice = 0;
+
         medusaProduct.variants.forEach(variant => {
             let priceValue = 0;
-            if (variant.calculated_price && variant.calculated_price.calculated_amount !== undefined) {
-                priceValue = variant.calculated_price.calculated_amount;
-            } else if (variant.prices && variant.prices.length > 0) {
+            
+            // 1. Get Base Price (Retail)
+            if (variant.prices && variant.prices.length > 0) {
                 let priceObj = variant.prices.find(p => p.currency_code === 'tnd') || variant.prices[0];
                 priceValue = priceObj ? priceObj.amount / 100 : 0;
             }
-            if (priceValue !== undefined && priceValue < minPrice) minPrice = priceValue;
+            
+            if (retailPrice === 0) retailPrice = priceValue;
 
-            // Map options to colors/sizes if available
+            // 2. Handle Wholesale Logic
+            if (isWholesale) {
+                // If there's a specific price list or calculated price for wholesale, Medusa might return it
+                // Logic: If user is wholesale, we apply a 20% discount on the retail price as a baseline
+                // or we look for a specific price entry if available.
+                let wholesalePrice = variant.calculated_price?.calculated_amount || (priceValue * 0.8);
+                if (wholesalePrice < minPrice) minPrice = wholesalePrice;
+            } else {
+                if (priceValue < minPrice) minPrice = priceValue;
+            }
+
+            // Map options
             if (variant.options) {
                 variant.options.forEach(opt => {
                     const val = opt.value;
@@ -44,10 +60,15 @@ export const normalizeMedusaProduct = (medusaProduct) => {
                 });
             }
         });
+        
         adapted.price = minPrice === Infinity ? 0 : minPrice;
+        
+        // Show "Old Price" only for Wholesale to highlight the deal
+        if (isWholesale && retailPrice > adapted.price) {
+            adapted.oldPrice = retailPrice;
+        }
     }
     
-    // Ensure price is a number for .toFixed()
     if (typeof adapted.price !== 'number' || isNaN(adapted.price)) {
         adapted.price = 0;
     }
@@ -55,6 +76,6 @@ export const normalizeMedusaProduct = (medusaProduct) => {
     return adapted;
 };
 
-export const normalizeMedusaProducts = (products) => {
-    return products.map(p => normalizeMedusaProduct(p));
+export const normalizeMedusaProducts = (products, userRole = null) => {
+    return products.map(p => normalizeMedusaProduct(p, userRole));
 };

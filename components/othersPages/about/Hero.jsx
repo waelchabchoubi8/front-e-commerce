@@ -1,13 +1,45 @@
-import React from "react";
+"use client";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 
 export default function Hero() {
+  const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
+  const [heroImg, setHeroImg] = useState("/images/imgesCSPD/home.png");
+
+  useEffect(() => {
+    const fetchSiteImages = async () => {
+      try {
+        const res = await fetch(`${STRAPI_URL}/api/site-images?populate=*`);
+        const data = await res.json();
+        
+        if (data?.data && data.data.length > 0) {
+          const found = data.data.find(item => {
+            const name = item.nom || item.NOM || item.attributes?.nom || item.attributes?.NOM || "";
+            // Accepte à la fois "homeApropos" et "homeApropos.png"
+            return name.includes("homeApropos");
+          });
+
+          if (found) {
+            const photoData = found.photo || found.PHOTO || found.attributes?.photo?.data?.attributes || found.attributes?.PHOTO?.data?.attributes;
+            const imgUrl = photoData?.url;
+            if (imgUrl) {
+              setHeroImg(imgUrl.startsWith('http') ? imgUrl : `${STRAPI_URL}${imgUrl}`);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Erreur de récupération depuis Strapi:", error);
+      }
+    };
+    fetchSiteImages();
+  }, [STRAPI_URL]);
+
   return (
     <section className="tf-slideshow about-us-page position-relative">
       <div className="banner-wrapper" style={{ position: "relative" }}>
         <Image
           className="lazyload"
-          src="/images/imgesCSPD/home.png"
+          src={heroImg}
           alt="image-collection"
           width={2000}
           height={1262}

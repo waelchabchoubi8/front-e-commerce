@@ -73,7 +73,7 @@ export const testimonials2 = [
 
 export const testimonialsData = [
   {
-    imgSrc: "/images/item/tets3.jpg",
+    imgSrc: "/images/imgesCSPD/avisClient.png",
     alt: "image-product",
     name: "Robert Smith",
     item: "Patterned scarf",
@@ -989,7 +989,7 @@ export const testimonials16 = [
     quoteSrc: "/images/item/quote.svg",
     rating: 5,
     text: `I have been shopping with this web fashion site for over a year now and I can confidently say it is the best online fashion site out there. The shipping is always fast and the customer service team is friendly and helpful. I highly recommend this site to anyone looking for affordable clothing.`,
-    authorImg: "/images/item/tets3.jpg",
+    authorImg: "/images/imgesCSPD/avisClient.png",
     authorName: "Robert Smith",
   },
   {
@@ -1003,7 +1003,7 @@ export const testimonials16 = [
 
 export const thumbImages = [
   {
-    imgSrc: "/images/item/tets3.jpg",
+    imgSrc: "/images/imgesCSPD/avisClient.png",
     alt: "image-product",
     width: 750,
     height: 851,

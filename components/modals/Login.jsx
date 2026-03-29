@@ -1,7 +1,33 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
+import { useContextElement } from "@/context/Context";
 
 export default function Login() {
+  const { loginStrapi } = useContextElement();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    const result = await loginStrapi(email, password);
+    setLoading(false);
+
+    if (result.success) {
+      // Close modal using bootstrap API or just rely on the fact that the page might refresh/state change
+      // The Riode template usually uses data-bs-dismiss="modal" on the button or JS.
+      // Since we are in a form submit, we might need to trigger the close manually if not using data-bs-dismiss.
+      const closeBtn = document.querySelector("#login .icon-close-popup");
+      if (closeBtn) closeBtn.click();
+    } else {
+      setError(result.error);
+    }
+  };
+
   return (
     <div
       className="modal modalCentered fade form-sign-in modal-part-content"
@@ -17,36 +43,35 @@ export default function Login() {
             />
           </div>
           <div className="tf-login-form">
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className=""
-              acceptCharset="utf-8"
-            >
+            <form onSubmit={handleSubmit} className="" acceptCharset="utf-8">
+              {error && (
+                <div className="alert alert-danger p-2 mb-3" style={{ fontSize: '14px' }}>
+                  {error}
+                </div>
+              )}
               <div className="tf-field style-1">
                 <input
                   className="tf-field-input tf-input"
                   placeholder=" "
                   type="email"
-                  name=""
                   required
-                  autoComplete="abc@xyz.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
                 />
-                <label className="tf-field-label" htmlFor="">
-                  Email *
-                </label>
+                <label className="tf-field-label">Email *</label>
               </div>
               <div className="tf-field style-1">
                 <input
                   className="tf-field-input tf-input"
                   placeholder=" "
                   type="password"
-                  name=""
                   required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                 />
-                <label className="tf-field-label" htmlFor="">
-                  Password *
-                </label>
+                <label className="tf-field-label">Password *</label>
               </div>
               <div>
                 <a
@@ -61,9 +86,10 @@ export default function Login() {
                 <div className="w-100">
                   <button
                     type="submit"
+                    disabled={loading}
                     className="tf-btn btn-fill animate-hover-btn radius-3 w-100 justify-content-center"
                   >
-                    <span>Log in</span>
+                    <span>{loading ? "Loading..." : "Log in"}</span>
                   </button>
                 </div>
                 <div className="w-100">

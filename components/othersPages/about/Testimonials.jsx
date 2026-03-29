@@ -1,12 +1,75 @@
 "use client";
 import Image from "next/image";
 import { testimonials16, thumbImages } from "@/data/testimonials";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Navigation, Pagination, Thumbs } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 
 export default function Testimonials() {
   const [thumbsSwiper, setThumbsSwiper] = useState(null);
+  
+  const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_API_URL || "http://localhost:1337";
+  const [dynamicThumbs, setDynamicThumbs] = useState(thumbImages);
+  const [dynamicTestimonials, setDynamicTestimonials] = useState(testimonials16);
+
+  useEffect(() => {
+    const fetchSiteImages = async () => {
+      try {
+        const res = await fetch(`${STRAPI_URL}/api/site-images?populate=*`);
+        const data = await res.json();
+        
+        if (data?.data && data.data.length > 0) {
+          // Filtrer uniquement les images dont le nom contient "avisClient"
+          const avisImages = data.data.filter(item => {
+              const name = item.nom || item.NOM || item.attributes?.nom || item.attributes?.NOM || "";
+              return name.toLowerCase().includes("avisclient");
+          });
+
+          // Extraire dynamiquement les URLs des images
+          const fetchedImages = avisImages.map((item) => {
+            // Supporte à la fois Strapi v4 et Strapi v5
+            const photoData = item.photo || item.PHOTO || item.attributes?.photo?.data?.attributes || item.attributes?.PHOTO?.data?.attributes;
+            const imgUrl = photoData?.url;
+            
+            if (imgUrl) {
+                return imgUrl.startsWith('http') ? imgUrl : `${STRAPI_URL}${imgUrl}`;
+            }
+
+            return "/images/imgesCSPD/avisClient.png";
+          });
+
+          // S'il n'y a pas d'images trouvées avec le nom 'avisClient', on évite de casser le carrousel
+          if (fetchedImages.length > 0) {
+            // Crée les miniatures basées sur les données récupérées
+            const newThumbs = fetchedImages.map((url, i) => ({
+              imgSrc: url,
+              alt: `site-image-${i}`,
+              width: 750,
+              height: 851,
+            }));
+            
+            setDynamicThumbs(newThumbs);
+
+            // Lier ces images aux témoignages statiques
+            // S'il y a plus d'images que de témoignages statiques, on réutilise le dernier texte
+            const newTestimonials = newThumbs.map((thumb, i) => {
+               const baseTesti = testimonials16[i] || testimonials16[testimonials16.length - 1];
+               return {
+                 ...baseTesti,
+                 authorImg: thumb.imgSrc
+               };
+            });
+            
+            setDynamicTestimonials(newTestimonials);
+          }
+        }
+      } catch (error) {
+        console.error("Erreur de récupération depuis Strapi:", error);
+      }
+    };
+    fetchSiteImages();
+  }, [STRAPI_URL]);
+
   return (
     <section className="flat-testimonial-v2 flat-spacing-24">
       <div className="container">
@@ -28,7 +91,7 @@ export default function Testimonials() {
               }}
               pagination={{ clickable: true, el: ".spd305" }}
             >
-              {testimonials16.map((testimonial, index) => (
+              {dynamicTestimonials.map((testimonial, index) => (
                 <SwiperSlide key={index}>
                   <div className="testimonial-item lg lg-2">
                     <h4 className="mb_40">Avis de nos clients</h4>
@@ -83,7 +146,7 @@ export default function Testimonials() {
               onSwiper={setThumbsSwiper}
               modules={[Thumbs]}
             >
-              {thumbImages.map((image, index) => (
+              {dynamicThumbs.map((image, index) => (
                 <SwiperSlide key={index}>
                   <div className="img-sw-thumb">
                     <Image
